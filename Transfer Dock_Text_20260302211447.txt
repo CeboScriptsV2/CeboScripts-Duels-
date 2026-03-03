@@ -1,0 +1,1231 @@
+task.spawn(function()
+
+    local TweenService = game:GetService("TweenService")
+    local CoreGui      = game:GetService("CoreGui")
+    local RunService   = game:GetService("RunService")
+    local Players      = game:GetService("Players")
+    local UserInputService = game:GetService("UserInputService")
+
+    -- Esperar carga real del cliente
+    if not game:IsLoaded() then game.Loaded:Wait() end
+    RunService.RenderStepped:Wait()
+    task.wait(0.4)
+
+    -- Destruir intro anterior si existe
+    pcall(function()
+        if CoreGui:FindFirstChild("CeboScriptsIntro") then
+            CoreGui.CeboScriptsIntro:Destroy()
+        end
+    end)
+
+    --------------------------------------------------
+    -- INTRO - ANIMACIÓN MEJORADA (fade in + fade out suave)
+    --------------------------------------------------
+
+    local IntroGui = Instance.new("ScreenGui")
+    IntroGui.Name = "CeboScriptsIntro"
+    IntroGui.IgnoreGuiInset = true
+    IntroGui.ResetOnSpawn = false
+    IntroGui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+    IntroGui.DisplayOrder = 999999
+    IntroGui.Parent = CoreGui
+
+    local Overlay = Instance.new("Frame")
+    Overlay.Size = UDim2.new(1,0,1,0)
+    Overlay.BackgroundColor3 = Color3.new(0,0,0)
+    Overlay.BackgroundTransparency = 1
+    Overlay.ZIndex = 999999
+    Overlay.Parent = IntroGui
+
+    local Title = Instance.new("TextLabel")
+    Title.Size = UDim2.new(1,0,1,0)
+    Title.BackgroundTransparency = 1
+    Title.TextTransparency = 1
+    Title.Font = Enum.Font.GothamBlack
+    Title.TextScaled = true
+    Title.TextColor3 = Color3.fromRGB(220, 200, 255)
+    Title.TextStrokeTransparency = 0.65
+    Title.TextStrokeColor3 = Color3.fromRGB(90, 60, 180)
+    Title.ZIndex = 1000000
+    Title.Text = "CeboScripts Duels Hub V1 ⚡\n\nDiscord:\nhttps://discord.gg/F5m6f22pdP"
+    Title.Parent = Overlay
+
+    -- Fade IN más elegante
+    local tweenInfoIn = TweenInfo.new(1.9, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+    TweenService:Create(Overlay, tweenInfoIn, {BackgroundTransparency = 0.04}):Play()
+    TweenService:Create(Title,   tweenInfoIn, {TextTransparency = 0.05}):Play()
+
+    task.wait(2.8)
+
+    -- Fade OUT
+    local tweenInfoOut = TweenInfo.new(1.5, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+    local fadeOutBG   = TweenService:Create(Overlay, tweenInfoOut, {BackgroundTransparency = 1})
+    local fadeOutText = TweenService:Create(Title,   tweenInfoOut, {TextTransparency = 1})
+
+    fadeOutBG:Play()
+    fadeOutText:Play()
+    fadeOutText.Completed:Wait()
+    task.wait(0.2)
+    IntroGui:Destroy()
+
+    --------------------------------------------------
+    -- HUB PRINCIPAL (mejorado)
+    --------------------------------------------------
+
+    local C = {
+        bg      = Color3.fromRGB(12, 12, 22),
+        accent  = Color3.fromRGB(170, 110, 255),
+        text    = Color3.fromRGB(235, 235, 245),
+        dim     = Color3.fromRGB(160, 160, 190),
+        border  = Color3.fromRGB(60, 60, 100),
+    }
+
+    pcall(function()
+        if CoreGui:FindFirstChild("CeboMiniHub") then
+            CoreGui.CeboMiniHub:Destroy()
+        end
+    end)
+
+    local sg = Instance.new("ScreenGui")
+    sg.Name = "CeboMiniHub"
+    sg.ResetOnSpawn = false
+    sg.Parent = CoreGui
+
+    local function create(class, props)
+        local obj = Instance.new(class)
+        for k, v in pairs(props or {}) do
+            if k ~= "Parent" then obj[k] = v end
+        end
+        if props and props.Parent then obj.Parent = props.Parent end
+        return obj
+    end
+
+    -- Botón flotante (cubo con pulse/breathing)
+    local cube = create("TextButton", {
+        Size = UDim2.new(0, 58, 0, 58),
+        Position = UDim2.new(0.012, 0, 0.44, 0),
+        BackgroundColor3 = C.bg,
+        Text = "CEBO",
+        Font = Enum.Font.GothamBlack,
+        TextSize = 22,
+        TextColor3 = C.accent,
+        Parent = sg
+    })
+    create("UICorner", {CornerRadius = UDim.new(0,16), Parent = cube})
+
+    -- Efecto breathing suave en el cubo
+    task.spawn(function()
+        while cube and cube.Parent do
+            TweenService:Create(cube, TweenInfo.new(2.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+                BackgroundColor3 = Color3.fromRGB(20,20,36)
+            }):Play()
+            task.wait(2.6)
+            TweenService:Create(cube, TweenInfo.new(2.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+                BackgroundColor3 = C.bg
+            }):Play()
+            task.wait(2.6)
+        end
+    end)
+
+    -- Frame principal
+    local main = create("Frame", {
+        Size = UDim2.new(0, 340, 0, 380),
+        Position = UDim2.new(0.5, -170, 0.5, -190),
+        BackgroundColor3 = C.bg,
+        BackgroundTransparency = 1,
+        Visible = false,
+        Parent = sg
+    })
+    create("UICorner", {CornerRadius = UDim.new(0,18), Parent = main})
+    create("UIStroke", {Color = C.border, Thickness = 1.6, Transparency = 0.55, Parent = main})
+
+    create("TextLabel", {
+        Size = UDim2.new(1,0,0,46),
+        BackgroundTransparency = 1,
+        Text = "CeboScripts • Duels V1 ⚡",
+        Font = Enum.Font.GothamBlack,
+        TextSize = 20,
+        TextColor3 = C.accent,
+        Parent = main
+    })
+
+    local list = create("ScrollingFrame", {
+        Size = UDim2.new(1, -24, 1, -58),
+        Position = UDim2.new(0,12,0,50),
+        BackgroundTransparency = 1,
+        ScrollBarThickness = 5,
+        CanvasSize = UDim2.new(0,0,0,0),
+        Parent = main
+    })
+
+    local uiListLayout = create("UIListLayout", {
+        Padding = UDim.new(0,12),
+        HorizontalAlignment = Enum.HorizontalAlignment.Center,
+        Parent = list
+    })
+
+    -- Corrección para scroll: actualizar CanvasSize dinámicamente
+    uiListLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        list.CanvasSize = UDim2.new(0, 0, 0, uiListLayout.AbsoluteContentSize.Y + 30) -- +30 margen inferior
+    end)
+
+    --------------------------------------------------
+    -- Sistema de toggles + guardado
+    --------------------------------------------------
+
+    local togglesData = getgenv().CeboMiniConfig or {}
+
+    local function saveConfig()
+        getgenv().CeboMiniConfig = {}
+        for name, data in pairs(togglesData) do
+            getgenv().CeboMiniConfig[name] = {enabled = data.enabled}
+        end
+    end
+
+    local function executeCode(code)
+        if not code or code == "" then return end
+        local success, err = pcall(function()
+            if code:match("^https?://") then
+                loadstring(game:HttpGet(code, true))()
+            else
+                loadstring(code)()
+            end
+        end)
+        if not success then
+            warn("[CeboMini] Error → " .. tostring(err))
+        end
+    end
+
+    local function addToggle(displayName, onCode, offCode)
+        local row = create("Frame", {
+            Size = UDim2.new(0.94, 0, 0, 54),
+            BackgroundColor3 = C.bg,
+            BackgroundTransparency = 0.48,
+            Parent = list
+        })
+        create("UICorner", {CornerRadius = UDim.new(0,14), Parent = row})
+
+        create("TextLabel", {
+            Size = UDim2.new(0.68,0,1,0),
+            BackgroundTransparency = 1,
+            Text = "  " .. displayName,
+            Font = Enum.Font.GothamSemibold,
+            TextSize = 16,
+            TextColor3 = C.text,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            Parent = row
+        })
+
+        local togBG = create("Frame", {
+            Size = UDim2.new(0,54,0,28),
+            Position = UDim2.new(1,-66,0.5,-14),
+            BackgroundColor3 = C.border,
+            Parent = row
+        })
+        create("UICorner", {CornerRadius = UDim.new(1,0), Parent = togBG})
+
+        local circle = create("Frame", {
+            Size = UDim2.new(0,24,0,24),
+            Position = UDim2.new(0.08,0,0.5,-12),
+            BackgroundColor3 = C.text,
+            Parent = togBG
+        })
+        create("UICorner", {CornerRadius = UDim.new(1,0), Parent = circle})
+
+        local click = create("TextButton", {
+            Size = UDim2.new(1,0,1,0),
+            BackgroundTransparency = 1,
+            Text = "",
+            Parent = row
+        })
+
+        local data = togglesData[displayName] or {enabled = false}
+        togglesData[displayName] = data
+        data.onCode  = onCode
+        data.offCode = offCode or ""
+
+        local function toggle(on)
+            data.enabled = on
+
+            TweenService:Create(circle, TweenInfo.new(0.28, Enum.EasingStyle.Quint), {
+                Position = on and UDim2.new(0.54,0,0.5,-12) or UDim2.new(0.08,0,0.5,-12)
+            }):Play()
+
+            TweenService:Create(togBG, TweenInfo.new(0.28, Enum.EasingStyle.Quint), {
+                BackgroundColor3 = on and C.accent or C.border
+            }):Play()
+
+            executeCode(on and onCode or offCode)
+            saveConfig()
+        end
+
+        if data.enabled then toggle(true) end
+
+        click.MouseButton1Click:Connect(function()
+            toggle(not data.enabled)
+        end)
+    end
+
+    -- =============================================
+    --           Toggles con códigos originales
+    -- =============================================
+
+    addToggle("🎯AIMBOT PLAYER", [[
+--========================
+-- CEBO SCRIPTS - BAT AIMBOT MINIMAL
+-- GUI ORIGINAL + SAVE POSITION REAL
+--========================
+
+--------------------------------------------------
+-- SERVICES
+--------------------------------------------------
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local player = Players.LocalPlayer
+
+--------------------------------------------------
+-- SAVE CONFIG
+--------------------------------------------------
+
+local SAVE_FILE = "CeboBatMinimalPos.txt"
+
+--------------------------------------------------
+-- COLORES
+--------------------------------------------------
+
+local C = {
+    bg          = Color3.fromRGB(2,2,4),
+    purple      = Color3.fromRGB(60,130,255),
+    purpleLight = Color3.fromRGB(100,170,255),
+    text        = Color3.fromRGB(255,255,255),
+}
+
+--------------------------------------------------
+-- CONFIG
+--------------------------------------------------
+
+local AIMBOT_RANGE = 70
+
+local Enabled = { BatAimbot = false }
+local Connections = {}
+
+local alignOri
+local attach0
+
+--------------------------------------------------
+-- GUI
+--------------------------------------------------
+
+pcall(function()
+    if CoreGui:FindFirstChild("CeboBatMinimal") then
+        CoreGui.CeboBatMinimal:Destroy()
+    end
+end)
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "CeboBatMinimal"
+gui.ResetOnSpawn = false
+gui.Parent = CoreGui
+
+local frame = Instance.new("Frame")
+frame.Parent = gui
+frame.Size = UDim2.new(0,160,0,60)
+frame.Position = UDim2.new(0.05,0,0.4,0)
+frame.BackgroundColor3 = C.bg
+frame.BorderSizePixel = 0
+frame.Active = true
+
+Instance.new("UICorner",frame).CornerRadius = UDim.new(0,12)
+
+--------------------------------------------------
+-- LOAD POSITION
+--------------------------------------------------
+
+pcall(function()
+    if readfile and isfile and isfile(SAVE_FILE) then
+        local data = readfile(SAVE_FILE)
+        local x,y = data:match("([^,]+),([^,]+)")
+        frame.Position = UDim2.new(0,tonumber(x),0,tonumber(y))
+    end
+end)
+--------------------------------------------------
+-- DRAG SYSTEM PRO (PC + MOBILE + ESQUINAS)
+--------------------------------------------------
+
+local dragging = false
+local dragInput
+local dragStart
+local startPos
+
+local function update(input)
+    local delta = input.Position - dragStart
+
+    frame.Position = UDim2.new(
+        startPos.X.Scale,
+        startPos.X.Offset + delta.X,
+        startPos.Y.Scale,
+        startPos.Y.Offset + delta.Y
+    )
+end
+
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+
+                -- SAVE POSITION
+                pcall(function()
+                    if writefile then
+                        local pos = frame.AbsolutePosition
+                        writefile(SAVE_FILE, pos.X..","..pos.Y)
+                    end
+                end)
+            end
+        end)
+    end
+end)
+
+frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+--------------------------------------------------
+-- BOTÓN ÚNICO
+--------------------------------------------------
+
+local AimbotButton = Instance.new("TextButton")
+AimbotButton.Parent = frame
+AimbotButton.Size = UDim2.new(1,-16,1,-16)
+AimbotButton.Position = UDim2.new(0,8,0,8)
+AimbotButton.BackgroundColor3 = C.bg
+AimbotButton.Text = "BAT AIMBOT"
+AimbotButton.Font = Enum.Font.GothamBlack
+AimbotButton.TextSize = 18
+AimbotButton.TextColor3 = C.purpleLight
+AimbotButton.AutoButtonColor = false
+
+Instance.new("UICorner",AimbotButton).CornerRadius = UDim.new(0,12)
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = C.purple
+stroke.Thickness = 1.5
+stroke.Transparency = 0.4
+stroke.Parent = AimbotButton
+
+--------------------------------------------------
+-- SONIDOS
+--------------------------------------------------
+
+local OnSound = Instance.new("Sound", gui)
+OnSound.SoundId = "rbxassetid://8745692251"
+
+local OffSound = Instance.new("Sound", gui)
+OffSound.SoundId = "rbxassetid://5419098670"
+
+--------------------------------------------------
+-- FUNCIONES AIMBOT (ORIGINALES)
+--------------------------------------------------
+
+local function findBat()
+    local char = player.Character
+    if not char then return end
+
+    local bp = player:FindFirstChildOfClass("Backpack")
+
+    for _,v in ipairs(char:GetChildren()) do
+        if v:IsA("Tool") then return v end
+    end
+
+    if bp then
+        for _,v in ipairs(bp:GetChildren()) do
+            if v:IsA("Tool") then return v end
+        end
+    end
+end
+
+local function getClosestTarget()
+
+    local char = player.Character
+    if not char then return end
+
+    local hrp = char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+
+    local closest
+    local dist = AIMBOT_RANGE
+
+    for _,plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character then
+            local t = plr.Character:FindFirstChild("HumanoidRootPart")
+            if t then
+                local d = (t.Position - hrp.Position).Magnitude
+                if d < dist then
+                    dist = d
+                    closest = t
+                end
+            end
+        end
+    end
+
+    return closest
+end
+
+--------------------------------------------------
+-- AIMBOT LOOP
+--------------------------------------------------
+
+local function startAimbot()
+
+    if Connections.aimbot then return end
+
+    Connections.aimbot = RunService.Heartbeat:Connect(function()
+
+        local char = player.Character
+        if not char then return end
+
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not hrp or not hum then return end
+
+        local bat = findBat()
+        if bat and bat.Parent ~= char then
+            hum:EquipTool(bat)
+        end
+
+        local target = getClosestTarget()
+        if not target then return end
+
+        local dir = (target.Position - hrp.Position).Unit
+        hrp.AssemblyLinearVelocity = dir * 55
+    end)
+end
+
+local function stopAimbot()
+    if Connections.aimbot then
+        Connections.aimbot:Disconnect()
+        Connections.aimbot=nil
+    end
+end
+
+--------------------------------------------------
+-- BOTÓN
+--------------------------------------------------
+
+AimbotButton.MouseButton1Click:Connect(function()
+
+    Enabled.BatAimbot = not Enabled.BatAimbot
+
+    if Enabled.BatAimbot then
+        OnSound:Play()
+        AimbotButton.Text = "BAT AIMBOT ON"
+        TweenService:Create(AimbotButton,TweenInfo.new(0.15),{
+            BackgroundColor3 = C.purple
+        }):Play()
+        startAimbot()
+    else
+        OffSound:Play()
+        AimbotButton.Text = "BAT AIMBOT"
+        TweenService:Create(AimbotButton,TweenInfo.new(0.15),{
+            BackgroundColor3 = C.bg
+        }):Play()
+        stopAimbot()
+    end
+end)
+
+print("✅ BAT AIMBOT MINIMAL + SAVE POSITION ACTIVO")
+]], "")
+
+    addToggle("🎮 AUTO PLAY ", [[
+-- Auto Path MINIMAL PRO (AUTO PLAY + PLATFORM LOCK 1s)
+-- ✅ AHORA GUARDA POSICIÓN DE GUI
+
+--------------------------------------------------
+-- SERVICES
+--------------------------------------------------
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+
+local Player = Players.LocalPlayer
+
+--------------------------------------------------
+-- SAVE GUI POSITION (NUEVO - NO CAMBIA GUI)
+--------------------------------------------------
+
+local SAVE_FILE = "AutoPlay_UI_Pos.txt"
+
+local function saveGuiPosition(guiObject)
+    if writefile then
+        local pos = guiObject.AbsolutePosition
+        writefile(SAVE_FILE, pos.X .. "," .. pos.Y)
+    end
+end
+
+local function loadGuiPosition()
+    if readfile and isfile and isfile(SAVE_FILE) then
+        local data = readfile(SAVE_FILE)
+        local x,y = data:match("([^,]+),([^,]+)")
+        if x and y then
+            return UDim2.new(0, tonumber(x), 0, tonumber(y))
+        end
+    end
+end
+
+--------------------------------------------------
+-- COLORES (TU ESTILO ORIGINAL)
+--------------------------------------------------
+
+local C = {
+    bg          = Color3.fromRGB(2, 2, 4),
+    purple      = Color3.fromRGB(60, 130, 255),
+    purpleLight = Color3.fromRGB(100, 170, 255),
+    text        = Color3.fromRGB(255, 255, 255),
+}
+
+--------------------------------------------------
+-- PLATFORM SYSTEM (DETECCIÓN 1 SEGUNDO)
+--------------------------------------------------
+
+local Platform1 = Vector3.new(-466.08, -7.62, 6.78)
+local Platform2 = Vector3.new(-466.43, -7.56, 113.55)
+local DETECT_RADIUS = 4
+
+local PlatformLocked = false
+local SelectedPath = nil
+
+local detectStart = nil
+local detectingSide = nil
+
+RunService.Heartbeat:Connect(function()
+
+    if PlatformLocked then return end
+
+    local char = Player.Character
+    if not char then return end
+    local root = char:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local pos = root.Position
+
+    local insideLeft = (pos - Platform1).Magnitude <= DETECT_RADIUS
+    local insideRight = (pos - Platform2).Magnitude <= DETECT_RADIUS
+
+    local currentSide =
+        insideLeft and "LEFT"
+        or insideRight and "RIGHT"
+        or nil
+
+    if currentSide ~= detectingSide then
+        detectingSide = currentSide
+        detectStart = tick()
+        return
+    end
+
+    if currentSide and detectStart and tick() - detectStart >= 1 then
+        SelectedPath = currentSide
+        PlatformLocked = true
+        print("Platform detectada:", SelectedPath)
+    end
+end)
+
+--------------------------------------------------
+-- PATHS
+--------------------------------------------------
+
+local LEFT_PATH = {
+    Vector3.new(-477.13, -7.66, 91.44),
+    Vector3.new(-483.70, -5.80, 97.78),
+    Vector3.new(-476.95, -6.89, 91.80),
+    Vector3.new(-475.85, -7.27, 28.31),
+}
+
+local RIGHT_PATH = {
+    Vector3.new(-476.80, -7.03, 28.67),
+    Vector3.new(-484.17, -5.74, 22.67),
+    Vector3.new(-475.54, -7.70, 30.36),
+    Vector3.new(-475.96, -7.01, 91.46),
+}
+
+local Values = {
+    FastSpeed = 56,
+    SlowSpeed = 29,
+}
+
+local SLOW_AFTER_INDEX = 2
+
+local AutoEnabled = false
+local autoConnection = nil
+local pathIndex = 1
+
+--------------------------------------------------
+-- AUTO MOVE
+--------------------------------------------------
+
+local function startAuto()
+
+    if not SelectedPath then
+        warn("No hay plataforma detectada")
+        return
+    end
+
+    if autoConnection then autoConnection:Disconnect() end
+    pathIndex = 1
+
+    local PATH = (SelectedPath == "LEFT") and LEFT_PATH or RIGHT_PATH
+
+    autoConnection = RunService.Heartbeat:Connect(function()
+
+        if not AutoEnabled then return end
+
+        local char = Player.Character
+        if not char then return end
+        local hrp = char:FindFirstChild("HumanoidRootPart")
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if not hrp or not hum then return end
+
+        if pathIndex > #PATH then
+            hum:Move(Vector3.zero,false)
+            hrp.AssemblyLinearVelocity = Vector3.zero
+            AutoEnabled = false
+            autoConnection:Disconnect()
+            autoConnection=nil
+            return
+        end
+
+        local target = PATH[pathIndex]
+        local targetPos = Vector3.new(target.X, hrp.Position.Y, target.Z)
+        local dist = (targetPos - hrp.Position).Magnitude
+
+        if dist < 1.2 then
+            pathIndex += 1
+            return
+        end
+
+        local dir = (target - hrp.Position)
+        local moveDir = Vector3.new(dir.X,0,dir.Z).Unit
+
+        local speed =
+            (pathIndex <= SLOW_AFTER_INDEX)
+            and Values.FastSpeed
+            or Values.SlowSpeed
+
+        hum:Move(moveDir,false)
+
+        hrp.AssemblyLinearVelocity =
+            Vector3.new(
+                moveDir.X*speed,
+                hrp.AssemblyLinearVelocity.Y,
+                moveDir.Z*speed
+            )
+    end)
+end
+
+local function stopAuto()
+    if autoConnection then autoConnection:Disconnect() end
+    autoConnection=nil
+    pathIndex=1
+end
+
+--------------------------------------------------
+-- GUI (SIN CAMBIOS)
+--------------------------------------------------
+
+if CoreGui:FindFirstChild("AutoPlay_UI") then
+    CoreGui.AutoPlay_UI:Destroy()
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "AutoPlay_UI"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = CoreGui
+
+--------------------------------------------------
+-- FRAME
+--------------------------------------------------
+
+local frame = Instance.new("Frame")
+frame.Parent = gui
+frame.AnchorPoint = Vector2.new(0,0.5)
+frame.Position = loadGuiPosition() or UDim2.new(0.02,0,0.4,0)
+frame.Size = UDim2.new(0,160,0,60)
+frame.BackgroundColor3 = C.bg
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+
+Instance.new("UICorner",frame).CornerRadius = UDim.new(0,12)
+
+--------------------------------------------------
+-- AUTO SAVE POSITION (NUEVO)
+--------------------------------------------------
+
+local lastPos = frame.AbsolutePosition
+
+RunService.RenderStepped:Connect(function()
+    if frame.AbsolutePosition ~= lastPos then
+        lastPos = frame.AbsolutePosition
+        saveGuiPosition(frame)
+    end
+end)
+
+--------------------------------------------------
+-- BOTÓN (SIN CAMBIOS)
+--------------------------------------------------
+
+local AutoPlayButton = Instance.new("TextButton")
+AutoPlayButton.Name = "AutoPlayToggle"
+AutoPlayButton.Parent = frame
+AutoPlayButton.Size = UDim2.new(1,-16,1,-16)
+AutoPlayButton.Position = UDim2.new(0,8,0,8)
+AutoPlayButton.BackgroundColor3 = C.bg
+AutoPlayButton.Text = "AUTO PLAY"
+AutoPlayButton.Font = Enum.Font.GothamBlack
+AutoPlayButton.TextSize = 18
+AutoPlayButton.TextColor3 = C.purpleLight
+
+Instance.new("UICorner",AutoPlayButton).CornerRadius = UDim.new(0,12)
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = C.purple
+stroke.Thickness = 1.5
+stroke.Transparency = 0.4
+stroke.Parent = AutoPlayButton
+
+--------------------------------------------------
+-- TOGGLE AUTO
+--------------------------------------------------
+
+AutoPlayButton.MouseButton1Click:Connect(function()
+
+    if not PlatformLocked then
+        warn("Debes pisar una plataforma 1 segundo")
+        return
+    end
+
+    AutoEnabled = not AutoEnabled
+
+    if AutoEnabled then
+        startAuto()
+    else
+        stopAuto()
+    end
+end)
+
+--------------------------------------------------
+-- HOTKEYS
+--------------------------------------------------
+
+UserInputService.InputBegan:Connect(function(input,gpe)
+    if gpe then return end
+
+    if input.KeyCode==Enum.KeyCode.Z then
+        AutoPlayButton:Activate()
+    elseif input.KeyCode==Enum.KeyCode.U then
+        gui.Enabled = not gui.Enabled
+    end
+end)
+
+print("✅ AUTO PLAY listo + posición guardada automáticamente")
+]], "")
+
+    addToggle("⚡AUTO STEAL ", [[
+loadstring(game:HttpGet("https://api.luarmor.net/files/v4/loaders/c5ed96fe96878d4c553e836e674afb17.lua"))()
+]], "")
+
+    addToggle(" 💥AUTO TELEPORT", [[
+--------------------------------------------------
+-- ANTI RAGDOLL TP (PLATFORM LOCK VERSION)
+--------------------------------------------------
+
+if getgenv().AntiRagdollTP then return end
+getgenv().AntiRagdollTP = true
+
+--------------------------------------------------
+-- SERVICES
+--------------------------------------------------
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+print("[AntiRagdollTP] Script iniciado")
+
+--------------------------------------------------
+-- VARIABLES
+--------------------------------------------------
+
+local character
+local root
+
+local ActiveTP = nil
+local PlatformLocked = false
+local cooldown = false
+
+local NeonMarker -- indicador visual
+
+--------------------------------------------------
+-- POSICIONES
+--------------------------------------------------
+
+local Platform1 = Vector3.new(-466.43, -7.56, 113.55)
+local Platform2 = Vector3.new(-466.08, -7.62, 6.78)
+
+local TP1 = CFrame.new(-476.20, -7.26, 26.68)
+local TP2 = CFrame.new(-476.25, -7.19, 95.06)
+
+local DETECT_RADIUS = 4
+
+--------------------------------------------------
+-- CREAR CUADRADO FUCHSIA NEÓN
+--------------------------------------------------
+
+local function createNeonMarker(position)
+
+	if NeonMarker then
+		NeonMarker:Destroy()
+	end
+
+	local part = Instance.new("Part")
+	part.Name = "PlatformMarker"
+	part.Size = Vector3.new(4,0.3,4)
+	part.Anchored = true
+	part.CanCollide = false
+	part.Material = Enum.Material.Neon
+	part.Color = Color3.fromRGB(255, 0, 255) -- Fucsia
+	part.CFrame = CFrame.new(position + Vector3.new(0,0.2,0))
+	part.Parent = workspace
+
+	NeonMarker = part
+end
+
+--------------------------------------------------
+-- TELEPORT
+--------------------------------------------------
+
+local function teleportBack()
+	if not ActiveTP or cooldown or not root then return end
+	cooldown = true
+
+	root.AssemblyLinearVelocity = Vector3.zero
+	root.AssemblyAngularVelocity = Vector3.zero
+
+	root.CFrame = ActiveTP
+
+	task.wait(0.7)
+	cooldown = false
+end
+
+--------------------------------------------------
+-- PLATFORM DETECTOR
+--------------------------------------------------
+
+local timeOnPlatform1 = 0
+local timeOnPlatform2 = 0
+local REQUIRED_TIME = 1
+
+RunService.Heartbeat:Connect(function(dt)
+
+	if not root or PlatformLocked then return end
+
+	local pos = root.Position
+
+	local onP1 = (pos - Platform1).Magnitude <= DETECT_RADIUS
+	local onP2 = (pos - Platform2).Magnitude <= DETECT_RADIUS
+
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.FloorMaterial == Enum.Material.Air then
+		timeOnPlatform1 = 0
+		timeOnPlatform2 = 0
+		return
+	end
+
+	if onP1 then
+		timeOnPlatform1 += dt
+	else
+		timeOnPlatform1 = 0
+	end
+
+	if onP2 then
+		timeOnPlatform2 += dt
+	else
+		timeOnPlatform2 = 0
+	end
+
+	-- ACTIVACIÓN REAL (1 segundo)
+	if timeOnPlatform1 >= REQUIRED_TIME then
+		ActiveTP = TP1
+		PlatformLocked = true
+
+		createNeonMarker(Platform1)
+		print("✅ Plataforma 1 fijada")
+
+	elseif timeOnPlatform2 >= REQUIRED_TIME then
+		ActiveTP = TP2
+		PlatformLocked = true
+
+		createNeonMarker(Platform2)
+		print("✅ Plataforma 2 fijada")
+	end
+end)
+
+--------------------------------------------------
+-- ANTI RAGDOLL DETECTOR
+--------------------------------------------------
+
+local function watchRagdoll(char)
+
+	char.DescendantAdded:Connect(function(obj)
+
+		if obj:IsA("BallSocketConstraint")
+		or obj:IsA("HingeConstraint")
+		or obj.Name:lower():find("ragdoll") then
+
+			task.wait()
+
+			if obj and obj.Parent then
+				obj:Destroy()
+			end
+
+			teleportBack()
+		end
+	end)
+end
+
+--------------------------------------------------
+-- CHARACTER SETUP
+--------------------------------------------------
+
+local function setupCharacter(char)
+	character = char
+	root = char:WaitForChild("HumanoidRootPart")
+
+	watchRagdoll(char)
+end
+
+--------------------------------------------------
+-- START
+--------------------------------------------------
+
+if player.Character then
+	setupCharacter(player.Character)
+end
+
+player.CharacterAdded:Connect(setupCharacter)
+
+print("[AntiRagdollTP] Platform Lock Activo")
+]], "")
+
+    addToggle("📢Chats DUELS", [[
+loadstring(game:HttpGet("https://pastefy.app/zJjd18st/raw"))()
+]], "")
+
+    -- ═══════════════════════════════════════════════════════════════
+    --                  Reset Buttons - Solo posiciones
+    -- ═══════════════════════════════════════════════════════════════
+
+    local resetRow = create("Frame", {
+        Size = UDim2.new(0.94, 0, 0, 54),
+        BackgroundColor3 = C.bg,
+        BackgroundTransparency = 0.55,
+        Parent = list
+    })
+    create("UICorner", {CornerRadius = UDim.new(0,14), Parent = resetRow})
+
+    local resetLabel = create("TextLabel", {
+        Size = UDim2.new(0.68,0,1,0),
+        BackgroundTransparency = 1,
+        Text = "  Reset Buttons Positions",
+        Font = Enum.Font.GothamSemibold,
+        TextSize = 16,
+        TextColor3 = C.text,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        Parent = resetRow
+    })
+
+    local resetBtn = create("TextButton", {
+        Size = UDim2.new(0, 140, 0, 36),
+        Position = UDim2.new(1, -150, 0.5, -18),
+        BackgroundColor3 = C.accent,
+        Text = "Reset All",
+        Font = Enum.Font.GothamBold,
+        TextSize = 15,
+        TextColor3 = Color3.new(1,1,1),
+        Parent = resetRow
+    })
+    create("UICorner", {CornerRadius = UDim.new(0,12), Parent = resetBtn})
+
+    -- Efecto hover sutil
+    resetBtn.MouseEnter:Connect(function()
+        TweenService:Create(resetBtn, TweenInfo.new(0.2), {
+            BackgroundColor3 = Color3.fromRGB(190, 130, 255)
+        }):Play()
+    end)
+
+    resetBtn.MouseLeave:Connect(function()
+        TweenService:Create(resetBtn, TweenInfo.new(0.2), {
+            BackgroundColor3 = C.accent
+        }):Play()
+    end)
+
+    local resetCooldown = false
+
+    resetBtn.MouseButton1Click:Connect(function()
+        if resetCooldown then return end
+        resetCooldown = true
+
+        local originalColor = resetBtn.BackgroundColor3
+        local originalText  = resetBtn.Text
+
+        TweenService:Create(resetBtn, TweenInfo.new(0.25), {
+            BackgroundColor3 = Color3.fromRGB(80, 200, 120)
+        }):Play()
+
+        resetBtn.Text = "Reset Done ✓"
+
+        local core = game:GetService("CoreGui")
+
+        -- AutoPlay_UI
+        local autoGui = core:FindFirstChild("AutoPlay_UI")
+        if autoGui then
+            local frame = autoGui:FindFirstChildWhichIsA("Frame")
+            if frame and frame:IsA("Frame") then
+                frame.Position = UDim2.new(0.02, 0, 0.4, 0)
+            end
+        end
+
+        -- CeboBatMinimal
+        local batGui = core:FindFirstChild("CeboBatMinimal")
+        if batGui then
+            local frame = batGui:FindFirstChildWhichIsA("Frame")
+            if frame and frame:IsA("Frame") then
+                frame.Position = UDim2.new(0.05, 0, 0.4, 0)
+            end
+        end
+
+        -- Borrar archivos de posición
+        local files = {
+            "AutoPlay_UI_Pos.txt",
+            "CeboBatMinimalPos.txt"
+        }
+
+        for _, filename in ipairs(files) do
+            pcall(function()
+                if isfile and isfile(filename) then
+                    delfile(filename)
+                end
+            end)
+        end
+
+        task.wait(0.1)
+
+        pcall(function()
+            if writefile then
+                if autoGui then
+                    local f = autoGui:FindFirstChildWhichIsA("Frame")
+                    if f then
+                        local pos = f.AbsolutePosition
+                        writefile("AutoPlay_UI_Pos.txt", pos.X .. "," .. pos.Y)
+                    end
+                end
+
+                if batGui then
+                    local f = batGui:FindFirstChildWhichIsA("Frame")
+                    if f then
+                        local pos = f.AbsolutePosition
+                        writefile("CeboBatMinimalPos.txt", pos.X .. "," .. pos.Y)
+                    end
+                end
+            end
+        end)
+
+        task.delay(1.6, function()
+            TweenService:Create(resetBtn, TweenInfo.new(0.35), {
+                BackgroundColor3 = originalColor
+            }):Play()
+            resetBtn.Text = originalText
+            resetCooldown = false
+        end)
+    end)
+-- =============================================
+-- Auto spam "/CeboScripts" en chat general cada 10 segundos (siempre activo)
+-- =============================================
+
+task.spawn(function()
+    local TextChatService = game:GetService("TextChatService")
+    local Players = game:GetService("Players")
+    local RunService = game:GetService("RunService")
+
+    -- Esperamos un poco para que el chat cargue bien
+    task.wait(5)
+
+    local generalChannel = TextChatService:FindFirstChild("TextChannels") 
+        and TextChatService.TextChannels:FindFirstChild("RBXGeneral")
+
+    if not generalChannel then
+        warn("[AutoChatSpam] No se encontró el canal 'RBXGeneral'. El spam no funcionará.")
+        return
+    end
+
+    print("[AutoChatSpam] Iniciado → enviando '/CeboScripts' cada 10 segundos")
+
+    local lastSend = tick()
+
+    RunService.Heartbeat:Connect(function()
+        if tick() - lastSend >= 15 then
+            pcall(function()
+                generalChannel:SendAsync("/CeboScripts 😈")
+            end)
+            lastSend = tick()
+        end
+    end)
+end)
+    --------------------------------------------------
+    -- Apertura / cierre con fade
+    --------------------------------------------------
+
+    cube.MouseButton1Click:Connect(function()
+        if main.Visible then
+            -- Cerrar
+            TweenService:Create(main, TweenInfo.new(0.42, Enum.EasingStyle.Quint), {
+                BackgroundTransparency = 1
+            }):Play()
+            task.delay(0.42, function()
+                main.Visible = false
+            end)
+        else
+            -- Abrir
+            main.BackgroundTransparency = 1
+            main.Visible = true
+            TweenService:Create(main, TweenInfo.new(0.48, Enum.EasingStyle.Quint), {
+                BackgroundTransparency = 0.10
+            }):Play()
+        end
+    end)
+
+    print("Cebo Mini HUB cargado • 5 toggles + Reset Button • Intro + pulse + fade")
+end)
